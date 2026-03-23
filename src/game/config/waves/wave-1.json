@@ -1,0 +1,8 @@
+{
+  "id": "wave-1",
+  "name": "第一波",
+  "enemies": [
+    { "type": "grunt", "count": 5, "interval": 1.0 }
+  ],
+  "isElite": false
+}

@@ -1,0 +1,11 @@
+{
+  "id": "wave-3",
+  "name": "精英波",
+  "enemies": [
+    { "type": "tank", "count": 2, "interval": 2.0 },
+    { "type": "grunt", "count": 10, "interval": 0.5 },
+    { "type": "speeder", "count": 5, "interval": 1.0 }
+  ],
+  "isElite": true,
+  "reward": 50
+}

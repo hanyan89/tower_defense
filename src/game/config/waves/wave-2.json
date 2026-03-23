@@ -1,0 +1,9 @@
+{
+  "id": "wave-2",
+  "name": "第二波",
+  "enemies": [
+    { "type": "grunt", "count": 8, "interval": 0.8 },
+    { "type": "speeder", "count": 3, "interval": 1.5 }
+  ],
+  "isElite": false
+}

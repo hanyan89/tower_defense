@@ -1,0 +1,13 @@
+{
+  "id": "ice",
+  "name": "冰霜塔",
+  "description": "减速敌人，伤害较低",
+  "cost": 60,
+  "range": 110,
+  "damage": 8,
+  "attackSpeed": 0.8,
+  "projectileType": "ice",
+  "slowDuration": 2.0,
+  "slowFactor": 0.5,
+  "icon": "❄️"
+}

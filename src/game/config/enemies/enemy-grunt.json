@@ -1,0 +1,9 @@
+{
+  "id": "grunt",
+  "name": "步兵",
+  "hp": 100,
+  "speed": 1.5,
+  "reward": 10,
+  "armor": 0,
+  "color": "#4CAF50"
+}

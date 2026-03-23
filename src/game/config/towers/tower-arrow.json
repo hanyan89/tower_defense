@@ -1,0 +1,11 @@
+{
+  "id": "arrow",
+  "name": "弓箭塔",
+  "description": "平衡型防御塔，攻速快，伤害中等",
+  "cost": 50,
+  "range": 120,
+  "damage": 15,
+  "attackSpeed": 1.2,
+  "projectileType": "arrow",
+  "icon": "🏹"
+}

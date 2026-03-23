@@ -1,0 +1,9 @@
+{
+  "id": "tank",
+  "name": "重装兵",
+  "hp": 300,
+  "speed": 0.8,
+  "reward": 25,
+  "armor": 5,
+  "color": "#9E9E9E"
+}
