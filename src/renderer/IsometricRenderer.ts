@@ -10,15 +10,19 @@ export class IsometricRenderer {
     this.ctx = ctx;
     this.map = map;
     this.offsetX = ctx.canvas.width / 2;
-    this.offsetY = 80;
+    // Center map vertically: canvas center - half the projected height
+    this.offsetY = ctx.canvas.height / 2 - (map.data.gridHeight * map.data.tileHeight) / 4;
   }
 
   worldToScreen(worldX: number, worldY: number): { x: number; y: number } {
     const tw = this.map.data.tileWidth;
     const th = this.map.data.tileHeight;
+    // Correct 2:1 isometric projection with no row overlap
+    // sx = (worldX - worldY) * (tw/2) + offsetX
+    // sy = (worldX + worldY) * (th/4) + offsetY
     return {
       x: (worldX - worldY) * (tw / 2) + this.offsetX,
-      y: (worldX + worldY) * (th / 2) + this.offsetY,
+      y: (worldX + worldY) * (th / 4) + this.offsetY,
     };
   }
 
@@ -28,9 +32,9 @@ export class IsometricRenderer {
     const pos = this.worldToScreen(gridX, gridY);
 
     this.ctx.beginPath();
-    this.ctx.moveTo(pos.x, pos.y - th / 2);
+    this.ctx.moveTo(pos.x, pos.y - th / 4);
     this.ctx.lineTo(pos.x + tw / 2, pos.y);
-    this.ctx.lineTo(pos.x, pos.y + th / 2);
+    this.ctx.lineTo(pos.x, pos.y + th / 4);
     this.ctx.lineTo(pos.x - tw / 2, pos.y);
     this.ctx.closePath();
 

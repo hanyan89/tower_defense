@@ -121,11 +121,16 @@ export function GameCanvas() {
       const rect = canvas.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
-      // Simplified screen-to-grid conversion for isometric
+      // Correct inverse isometric projection
+      // Forward: sx = (worldX - worldY) * tw/2 + offsetX, sy = (worldX + worldY) * th/4 + offsetY
+      // Inverse: gx = (sx - offsetX) / tw + (sy - offsetY) / th
+      //          gy = (sy - offsetY) / th - (sx - offsetX) / tw
       const tw = map.data.tileWidth;
       const th = map.data.tileHeight;
-      const gx = Math.round((sx / (tw / 2) + sy / (th / 2)) / 2 - map.data.gridWidth / 2);
-      const gy = Math.round((sy / (th / 2) - sx / (tw / 2)) / 2);
+      const offsetX = canvas.width / 2;
+      const offsetY = canvas.height / 2 - (map.data.gridHeight * th) / 4;
+      const gx = Math.round((sx - offsetX) / tw + (sy - offsetY) / th);
+      const gy = Math.round((sy - offsetY) / th - (sx - offsetX) / tw);
       hoverTile = { gx, gy };
     };
 
