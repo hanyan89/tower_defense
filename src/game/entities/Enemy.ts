@@ -17,6 +17,7 @@ export abstract class Enemy extends Entity {
   public armor: number;
   public pathIndex: number = 0;
   protected slowFactor: number = 1.0;
+  private slowTimerId: ReturnType<typeof setTimeout> | null = null;
 
   constructor(config: EnemyConfig) {
     super(config);
@@ -37,8 +38,32 @@ export abstract class Enemy extends Entity {
     }
   }
 
-  applySlow(factor: number): void {
+  applySlow(factor: number, durationMs?: number): void {
+    // Clear any existing slow restore timer
+    if (this.slowTimerId !== null) {
+      clearTimeout(this.slowTimerId);
+      this.slowTimerId = null;
+    }
     this.slowFactor = factor;
+    // If a duration is provided, schedule automatic restoration
+    if (durationMs !== undefined && durationMs > 0) {
+      this.scheduleSlowRestore(1.0, durationMs);
+    }
+  }
+
+  scheduleSlowRestore(factor: number, durationMs: number): void {
+    if (this.slowTimerId !== null) clearTimeout(this.slowTimerId);
+    this.slowTimerId = setTimeout(() => {
+      this.slowFactor = 1.0;
+      this.slowTimerId = null;
+    }, durationMs);
+  }
+
+  onDeath(): void {
+    if (this.slowTimerId !== null) {
+      clearTimeout(this.slowTimerId);
+      this.slowTimerId = null;
+    }
   }
 
   getEffectiveSpeed(): number {

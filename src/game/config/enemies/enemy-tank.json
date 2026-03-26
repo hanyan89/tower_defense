@@ -2,6 +2,7 @@
   "id": "tank",
   "name": "重装兵",
   "hp": 300,
+  "maxHp": 300,
   "speed": 0.8,
   "reward": 25,
   "armor": 5,

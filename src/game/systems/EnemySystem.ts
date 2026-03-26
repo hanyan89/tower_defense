@@ -16,6 +16,7 @@ export class EnemySystem implements System {
     const dead = this.enemies.filter(e => !e.active);
     for (const d of dead) {
       if (d.hp <= 0) {
+        d.onDeath(); // clean up pending timers
         eventBus.emit('enemy:killed', { id: d.id, reward: d.reward });
       }
     }
@@ -23,4 +24,12 @@ export class EnemySystem implements System {
   }
 
   getEnemies(): Enemy[] { return this.enemies; }
+
+  reset(): void {
+    // Clean up any pending timers from existing enemies
+    for (const e of this.enemies) {
+      e.onDeath();
+    }
+    this.enemies = [];
+  }
 }

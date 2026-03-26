@@ -2,6 +2,7 @@
   "id": "speeder",
   "name": "速攻者",
   "hp": 40,
+  "maxHp": 40,
   "speed": 3.5,
   "reward": 15,
   "armor": 0,

@@ -56,9 +56,9 @@ export class EntityRenderer {
   }
 
   renderEnemies(enemies: Enemy[]): void {
+    // Sort by worldX + worldY for correct isometric depth
     const sorted = [...enemies].sort((a, b) =>
-      this.iso.getDepthSortKey(a.position.x, a.position.y) -
-      this.iso.getDepthSortKey(b.position.x, b.position.y)
+      (a.position.x + a.position.y) - (b.position.x + b.position.y)
     );
 
     for (const enemy of sorted) {
@@ -98,13 +98,15 @@ export class EntityRenderer {
 
   renderHoverTile(gx: number, gy: number, canBuild: boolean): void {
     const pos = this.iso.worldToScreen(gx, gy);
+    const tw = 64; // tile width
+    const th = 32; // tile height
     this.ctx.strokeStyle = canBuild ? 'rgba(0,255,0,0.5)' : 'rgba(255,0,0,0.5)';
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
-    this.ctx.moveTo(pos.x, pos.y - 16);
-    this.ctx.lineTo(pos.x + 24, pos.y);
-    this.ctx.lineTo(pos.x, pos.y + 16);
-    this.ctx.lineTo(pos.x - 24, pos.y);
+    this.ctx.moveTo(pos.x, pos.y - th / 4);
+    this.ctx.lineTo(pos.x + tw / 2, pos.y);
+    this.ctx.lineTo(pos.x, pos.y + th / 4);
+    this.ctx.lineTo(pos.x - tw / 2, pos.y);
     this.ctx.closePath();
     this.ctx.stroke();
     this.ctx.lineWidth = 1;

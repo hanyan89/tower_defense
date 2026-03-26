@@ -45,12 +45,24 @@ export class GameMap {
     return this.data.path.map(p => new Vector(p.x, p.y));
   }
 
+  getWorldPathPoints(): Vector[] {
+    return this.data.path.map(p => this.gridToWorld(p.x, p.y));
+  }
+
   gridToWorld(gridX: number, gridY: number): Vector {
     const tw = this.data.tileWidth;
     const th = this.data.tileHeight;
     return new Vector(
       (gridX - gridY) * (tw / 2) + (this.data.gridWidth * tw / 2),
-      (gridX + gridY) * (th / 2)
+      (gridX + gridY) * (th / 4)
+    );
+  }
+
+  /** Static helper for use by registries that don't have a GameMap instance */
+  static worldFromGrid(gx: number, gy: number, gridWidth: number, tileWidth: number, tileHeight: number): Vector {
+    return new Vector(
+      (gx - gy) * (tileWidth / 2) + (gridWidth * tileWidth / 2),
+      (gx + gy) * (tileHeight / 4)
     );
   }
 }

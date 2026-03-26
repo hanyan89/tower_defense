@@ -1,6 +1,7 @@
 import { Tower, TowerConfig } from '../entities/Tower';
 import { Entity } from '../entities/Entity';
 import { EventBus } from '../core/EventBus';
+import { GameMap } from '../map/GameMap';
 import * as arrowConfig from '../config/towers/tower-arrow.json';
 import * as cannonConfig from '../config/towers/tower-cannon.json';
 import * as iceConfig from '../config/towers/tower-ice.json';
@@ -12,16 +13,31 @@ type TowerConstructor = new (config: TowerConfig) => Tower;
 export class TowerRegistry {
   private static towers: Map<string, TowerConstructor> = new Map();
   private static configs: Map<string, unknown> = new Map();
+  private static mapConfig: { gridWidth: number; tileWidth: number; tileHeight: number } | null = null;
+
+  static setMapConfig(config: { gridWidth: number; tileWidth: number; tileHeight: number }): void {
+    this.mapConfig = config;
+  }
 
   static register(typeId: string, towerClass: TowerConstructor, config: unknown): void {
     this.towers.set(typeId, towerClass);
     this.configs.set(typeId, config);
   }
 
-  static create(typeId: string, x: number, y: number): Tower | null {
+  static create(typeId: string, gridX: number, gridY: number): Tower | null {
     const TowerClass = this.towers.get(typeId);
     if (!TowerClass) return null;
     const config = this.configs.get(typeId) as TowerConfig;
+    // Convert grid coordinates to world coordinates
+    let x: number, y: number;
+    if (this.mapConfig) {
+      const world = GameMap.worldFromGrid(gridX, gridY, this.mapConfig.gridWidth, this.mapConfig.tileWidth, this.mapConfig.tileHeight);
+      x = world.x;
+      y = world.y;
+    } else {
+      x = gridX;
+      y = gridY;
+    }
     return new TowerClass({ ...config, x, y, id: `${typeId}-${Date.now()}-${Math.random()}` });
   }
 

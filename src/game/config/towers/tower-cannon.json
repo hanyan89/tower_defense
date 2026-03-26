@@ -3,7 +3,7 @@
   "name": "火炮塔",
   "description": "高伤害，范围攻击，攻速慢",
   "cost": 80,
-  "range": 100,
+  "range": 120,
   "damage": 40,
   "attackSpeed": 0.5,
   "projectileType": "cannonball",

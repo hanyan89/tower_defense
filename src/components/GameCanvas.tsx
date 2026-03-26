@@ -15,8 +15,8 @@ import { Tower } from '../game/entities/Tower';
 
 export function GameCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const phase = useGameStore(s => s.phase);
 
+  // Initialize game ONCE on mount, not on phase changes
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -25,6 +25,8 @@ export function GameCanvas() {
     // Initialize game systems
     const map = new GameMap(mapData as any);
     EnemyRegistry.setPath(map.getPathPoints());
+    EnemyRegistry.setMapConfig({ gridWidth: map.data.gridWidth, tileWidth: map.data.tileWidth, tileHeight: map.data.tileHeight });
+    TowerRegistry.setMapConfig({ gridWidth: map.data.gridWidth, tileWidth: map.data.tileWidth, tileHeight: map.data.tileHeight });
     TowerRegistry.init();
     EnemyRegistry.init();
 
@@ -41,23 +43,23 @@ export function GameCanvas() {
     // Game state refs
     let towers: Tower[] = [];
     let hoverTile: { gx: number; gy: number } | null = null;
-    let selectedTowerId: string | null = null;
-    let isPaused = false;
+    let isPaused = true; // Start paused until game begins
 
-    // Event listeners
-    eventBus.on('enemy:killed', (data: any) => {
+    // Event listeners — store refs so we can clean up
+    const onEnemyKilled = (data: any) => {
       useGameStore.getState().addGold(data.reward);
-    });
-
-    eventBus.on('enemy:reached_end', () => {
+    };
+    const onEnemyReachedEnd = () => {
       useGameStore.getState().loseLife();
-    });
-
-    // Start the first wave when game begins
-    eventBus.on('game:start', () => {
+    };
+    const onGameStart = () => {
       waveSystem.startNextWave();
       useGameStore.getState().setWave(1);
-    });
+    };
+
+    eventBus.on('enemy:killed', onEnemyKilled);
+    eventBus.on('enemy:reached_end', onEnemyReachedEnd);
+    eventBus.on('game:start', onGameStart);
 
     // Game loop
     const loop = new GameLoop({
@@ -97,13 +99,17 @@ export function GameCanvas() {
     // Start loop
     loop.start();
 
-    // Handle phase changes
+    // Handle phase changes — runs whenever phase in store changes
     const unsubPhase = useGameStore.subscribe((state, prev) => {
-      if (state.phase === 'playing' && prev.phase === 'idle') {
+      // Start new game from idle or gameover
+      if (state.phase === 'playing' && (prev.phase === 'idle' || prev.phase === 'gameover')) {
         eventBus.emit('game:start');
         isPaused = false;
         towers = [];
         enemySystem.setEnemies([]);
+        enemySystem.reset();
+        waveSystem.reset();
+        projectileSystem.reset();
       }
       if (state.phase === 'paused') {
         isPaused = true;
@@ -114,6 +120,8 @@ export function GameCanvas() {
       if (state.phase === 'idle' || state.phase === 'gameover') {
         isPaused = true;
       }
+      // Sync selected tower for range indicator
+      entityRenderer.setSelectedTower(state.selectedTower);
     });
 
     // Mouse interaction
@@ -121,24 +129,20 @@ export function GameCanvas() {
       const rect = canvas.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
-      // Correct inverse isometric projection
-      // Forward: sx = (worldX - worldY) * tw/2 + offsetX, sy = (worldX + worldY) * th/4 + offsetY
-      // Inverse: gx = (sx - offsetX) / tw + (sy - offsetY) / th
-      //          gy = (sy - offsetY) / th - (sx - offsetX) / tw
       const tw = map.data.tileWidth;
       const th = map.data.tileHeight;
-      const offsetX = canvas.width / 2;
-      const offsetY = canvas.height / 2 - (map.data.gridHeight * th) / 4;
-      const gx = Math.round((sx - offsetX) / tw + (sy - offsetY) / th);
-      const gy = Math.round((sy - offsetY) / th - (sx - offsetX) / tw);
+      const offsetX = (map.data.gridWidth * tw) / 2;
+      const diamondHeight = (map.data.gridWidth + map.data.gridHeight) * (th / 2);
+      const offsetY = (canvas.height - diamondHeight) / 2;
+      const gx = Math.round(2 * (sx - offsetX) / tw + (sy - offsetY) / th);
+      const gy = Math.round((sy - offsetY) / th - 2 * (sx - offsetX) / tw);
       hoverTile = { gx, gy };
     };
 
-    const handleClick = (e: MouseEvent) => {
+    const handleClick = () => {
       const store = useGameStore.getState();
       const selected = store.selectedTower;
-      if (!selected) return;
-      if (!hoverTile) return;
+      if (!selected || !hoverTile) return;
 
       const gx = hoverTile.gx;
       const gy = hoverTile.gy;
@@ -161,10 +165,14 @@ export function GameCanvas() {
     return () => {
       loop.stop();
       unsubPhase();
+      projectileSystem.dispose();
+      eventBus.off('enemy:killed', onEnemyKilled);
+      eventBus.off('enemy:reached_end', onEnemyReachedEnd);
+      eventBus.off('game:start', onGameStart);
       canvas.removeEventListener('mousemove', handleMouseMove);
       canvas.removeEventListener('click', handleClick);
     };
-  }, [phase]);
+  }, []); // Run once on mount — phase handled via subscribe
 
   return (
     <canvas

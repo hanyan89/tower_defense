@@ -4,6 +4,11 @@ export function HUD() {
   const gold = useGameStore(s => s.gold);
   const lives = useGameStore(s => s.lives);
   const wave = useGameStore(s => s.wave);
+  const phase = useGameStore(s => s.phase);
+  const pauseGame = useGameStore(s => s.pauseGame);
+
+  const isPlaying = phase === 'playing';
+  const isPaused = phase === 'paused';
 
   return (
     <div style={{
@@ -22,6 +27,24 @@ export function HUD() {
       <span>💰 {gold}</span>
       <span>❤️ {lives}</span>
       <span>🌊 第 {wave} 波</span>
+      {(isPlaying || isPaused) && (
+        <button
+          onClick={pauseGame}
+          style={{
+            background: 'rgba(255,255,255,0.1)',
+            border: '1px solid rgba(255,255,255,0.3)',
+            borderRadius: '6px',
+            color: '#fff',
+            cursor: 'pointer',
+            fontSize: '16px',
+            fontFamily: 'sans-serif',
+            fontWeight: 'bold',
+            padding: '4px 16px',
+          }}
+        >
+          {isPaused ? '▶ 继续' : '⏸ 暂停'}
+        </button>
+      )}
     </div>
   );
 }

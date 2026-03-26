@@ -9,9 +9,12 @@ export class IsometricRenderer {
   constructor(ctx: CanvasRenderingContext2D, map: GameMap) {
     this.ctx = ctx;
     this.map = map;
-    this.offsetX = ctx.canvas.width / 2;
-    // Center map vertically: canvas center - half the projected height
-    this.offsetY = ctx.canvas.height / 2 - (map.data.gridHeight * map.data.tileHeight) / 4;
+    // offsetX must match gridToWorld's center: gridWidth * tw / 2
+    this.offsetX = (map.data.gridWidth * map.data.tileWidth) / 2;
+    // offsetY: center the map diamond vertically on canvas
+    // diamond height = (gridWidth + gridHeight) * th / 2
+    const diamondHeight = (map.data.gridWidth + map.data.gridHeight) * (map.data.tileHeight / 2);
+    this.offsetY = (ctx.canvas.height - diamondHeight) / 2;
   }
 
   worldToScreen(worldX: number, worldY: number): { x: number; y: number } {

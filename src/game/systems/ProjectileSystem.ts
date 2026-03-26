@@ -14,11 +14,17 @@ interface ActiveProjectile {
 export class ProjectileSystem implements System {
   private projectiles: ActiveProjectile[] = [];
   private enemies: Enemy[] = [];
+  private spawnHandler: (data: unknown) => void;
 
   constructor() {
-    eventBus.on('projectile:spawn', (data: unknown) => {
+    this.spawnHandler = (data: unknown) => {
       this.addProjectile(data as ActiveProjectile);
-    });
+    };
+    eventBus.on('projectile:spawn', this.spawnHandler);
+  }
+
+  dispose(): void {
+    eventBus.off('projectile:spawn', this.spawnHandler);
   }
 
   setEnemies(enemies: Enemy[]): void { this.enemies = enemies; }
@@ -33,9 +39,9 @@ export class ProjectileSystem implements System {
       p.x += moveStep.x;
       p.y += moveStep.y;
 
-      // Check hit
-      const dist = pos.distanceTo(target);
-      if (dist < 10) {
+      // Check hit using NEW position (after movement), not old position
+      const newPos = new Vector(p.x, p.y);
+      if (newPos.distanceTo(target) < 10) {
         this.applyDamage(p);
         p.hit = true;
       }
@@ -62,7 +68,7 @@ export class ProjectileSystem implements System {
           enemy.takeDamage(p.damage);
           if (p.slowDuration && p.slowFactor) {
             enemy.applySlow(p.slowFactor);
-            setTimeout(() => { enemy.applySlow(1.0); }, p.slowDuration! * 1000);
+            enemy.scheduleSlowRestore(1.0, p.slowDuration * 1000);
           }
           break;
         }
@@ -74,5 +80,9 @@ export class ProjectileSystem implements System {
 
   addProjectile(data: ActiveProjectile): void {
     this.projectiles.push({ ...data, hit: false });
+  }
+
+  reset(): void {
+    this.projectiles = [];
   }
 }

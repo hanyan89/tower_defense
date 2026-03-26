@@ -11,7 +11,9 @@ interface WaveConfig { id: string; name: string; enemies: SpawnEntry[]; isElite:
 export class WaveSystem implements System {
   private waves: WaveConfig[] = [wave1 as WaveConfig, wave2 as WaveConfig, wave3 as WaveConfig];
   private currentWaveIndex: number = -1;
-  private spawnQueue: { type: string; timer: number; spawned?: boolean }[] = [];
+  // Each entry: spawnAt = absolute game time (seconds) when this enemy should spawn
+  private spawnQueue: { type: string; spawnAt: number }[] = [];
+  private gameTime: number = 0;
   private autoWaveTimer: number = 0;
   private autoWaveInterval: number = 15;
   private enemySystem!: EnemySystem;
@@ -34,14 +36,18 @@ export class WaveSystem implements System {
   }
 
   private spawnWave(wave: WaveConfig): void {
+    let waveTime = 0; // time offset from wave start
     for (const entry of wave.enemies) {
       for (let i = 0; i < entry.count; i++) {
-        this.spawnQueue.push({ type: entry.type, timer: i * entry.interval });
+        this.spawnQueue.push({ type: entry.type, spawnAt: this.gameTime + waveTime });
+        waveTime += entry.interval;
       }
     }
   }
 
   update(deltaTime: number): void {
+    this.gameTime += deltaTime;
+
     // Auto wave spawning
     this.autoWaveTimer += deltaTime;
     if (this.autoWaveTimer >= this.autoWaveInterval && this.currentWaveIndex < this.waves.length - 1) {
@@ -49,20 +55,26 @@ export class WaveSystem implements System {
       this.startNextWave();
     }
 
-    // Process spawn queue
-    for (const entry of this.spawnQueue) {
-      entry.timer -= deltaTime;
-      if (entry.timer <= 0 && !entry.spawned) {
-        const enemy = EnemyRegistry.create(entry.type);
-        if (enemy) {
-          this.enemySystem.getEnemies().push(enemy);
-        }
-        entry.spawned = true;
+    // Spawn enemies whose time has come
+    const toSpawn = this.spawnQueue.filter(e => e.spawnAt <= this.gameTime);
+    for (const entry of toSpawn) {
+      const enemy = EnemyRegistry.create(entry.type);
+      if (enemy) {
+        this.enemySystem.getEnemies().push(enemy);
       }
     }
-    this.spawnQueue = this.spawnQueue.filter(e => !e.spawned);
+    // Remove spawned entries
+    this.spawnQueue = this.spawnQueue.filter(e => e.spawnAt > this.gameTime);
   }
 
   getWaveCount(): number { return this.waveCount; }
   getCurrentWaveIndex(): number { return this.currentWaveIndex; }
+
+  reset(): void {
+    this.currentWaveIndex = -1;
+    this.spawnQueue = [];
+    this.gameTime = 0;
+    this.autoWaveTimer = 0;
+    this.waveCount = 0;
+  }
 }
